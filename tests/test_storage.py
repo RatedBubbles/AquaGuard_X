@@ -250,3 +250,185 @@ def test_redis_get_setex_and_delete_failures_do_not_escape(monkeypatch, caplog):
     assert 'Redis GET failed: ConnectionError' in caplog.text
     assert 'Redis SETEX failed: TimeoutError' in caplog.text
     assert 'Redis DEL failed: ConnectionError' in caplog.text
+
+
+def blind_api_client():
+    from fastapi.testclient import TestClient
+    import app as app_module
+    return app_module, TestClient(app_module.app)
+
+
+def blind_payload():
+    return {
+        'source_head': 54.0,
+        'deltas': {'A': -1.0, 'B': 0.5, 'C': 1.5, 'D': -2.0},
+    }
+
+
+def blind_api_result(version=1):
+    return {
+        'candidates': [{'pipe': 'P04', 'error': 0.1}],
+        'fusion': {
+            'model': {'version': version},
+            'candidates': [
+                {'pipe': 'P01', 'rank': 1},
+                {'pipe': 'P02', 'rank': 2},
+                {'pipe': 'P03', 'rank': 3},
+                {'pipe': 'P04', 'rank': 4},
+            ],
+            'agreement': {'level': 'high'},
+        },
+    }
+
+
+def test_diagnose_cache_hit_returns_cached_result_and_saves_record(monkeypatch):
+    app_module, client = blind_api_client()
+    store = MagicMock()
+    result = blind_api_result()
+    store.get_diagnosis.return_value = result
+    diagnose = Mock()
+    monkeypatch.setattr(storage_module, 'storage', store)
+    monkeypatch.setattr(app_module, 'diagnose', diagnose)
+    payload = blind_payload()
+
+    response = client.post('/api/diagnose', json=payload)
+
+    assert response.status_code == 200
+    assert response.json() == result
+    store.get_diagnosis.assert_called_once_with(54.0, payload['deltas'])
+    diagnose.assert_not_called()
+    store.set_diagnosis.assert_not_called()
+    store.save_diagnosis.assert_called_once_with(
+        54.0, payload['deltas'], result['fusion']['candidates'][:3], 'high')
+
+
+def test_diagnose_cache_miss_computes_sets_cache_and_saves_record(monkeypatch):
+    app_module, client = blind_api_client()
+    store = MagicMock()
+    store.get_diagnosis.return_value = None
+    result = blind_api_result()
+    diagnose = Mock(return_value=result)
+    monkeypatch.setattr(storage_module, 'storage', store)
+    monkeypatch.setattr(app_module, 'diagnose', diagnose)
+    payload = blind_payload()
+    sequence = MagicMock()
+    sequence.attach_mock(store.get_diagnosis, 'get_cache')
+    sequence.attach_mock(diagnose, 'diagnose')
+    sequence.attach_mock(store.set_diagnosis, 'set_cache')
+    sequence.attach_mock(store.save_diagnosis, 'save_record')
+
+    response = client.post('/api/diagnose', json=payload)
+
+    assert response.status_code == 200
+    assert response.json() == result
+    diagnose.assert_called_once_with(54.0, payload['deltas'])
+    store.set_diagnosis.assert_called_once_with(54.0, payload['deltas'], result)
+    store.save_diagnosis.assert_called_once_with(
+        54.0, payload['deltas'], result['fusion']['candidates'][:3], 'high')
+    assert [call[0] for call in sequence.mock_calls] == [
+        'get_cache', 'diagnose', 'set_cache', 'save_record']
+
+
+@pytest.mark.parametrize('cached', [
+    'not-json',
+    json.dumps(diagnosis_result(version=0)),
+])
+def test_diagnose_invalid_cache_recomputes_and_overwrites(monkeypatch, cached):
+    app_module, client = blind_api_client()
+    redis_client = MagicMock()
+    redis_client.get.return_value = cached
+    store = Storage(environ={'AGX_REDIS_HOST': 'redis-placeholder'},
+                    redis_factory=Mock(return_value=redis_client))
+    result = blind_api_result()
+    diagnose = Mock(return_value=result)
+    monkeypatch.setattr(storage_module, 'model_version', lambda: '1')
+    monkeypatch.setattr(storage_module, 'storage', store)
+    monkeypatch.setattr(app_module, 'diagnose', diagnose)
+    payload = blind_payload()
+
+    response = client.post('/api/diagnose', json=payload)
+
+    key = diagnosis_cache_key(54.0, payload['deltas'])
+    assert response.status_code == 200
+    assert response.json() == result
+    diagnose.assert_called_once_with(54.0, payload['deltas'])
+    redis_client.get.assert_called_once_with(key)
+    redis_client.delete.assert_called_once_with(key)
+    redis_client.setex.assert_called_once_with(
+        key, 3600, json.dumps(result, sort_keys=True, separators=(',', ':')))
+
+
+def test_diagnose_cloud_failures_preserve_response_and_redact_secrets(monkeypatch, caplog):
+    app_module, client = blind_api_client()
+    env = rds_env()
+    env.update({
+        'AGX_REDIS_HOST': 'redis-placeholder',
+        'AGX_REDIS_PASSWORD': 'redis-password-placeholder',
+    })
+    redis_client = MagicMock()
+    redis_client.get.side_effect = ConnectionError(env['AGX_REDIS_PASSWORD'])
+    redis_client.setex.side_effect = TimeoutError('socket details')
+    mysql_connect = Mock(side_effect=ConnectionError(env['AGX_RDS_PASSWORD']))
+    store = Storage(environ=env, mysql_connect=mysql_connect,
+                    redis_factory=Mock(return_value=redis_client))
+    result = blind_api_result()
+    diagnose = Mock(return_value=result)
+    monkeypatch.setattr(storage_module, 'model_version', lambda: '1')
+    monkeypatch.setattr(storage_module, 'storage', store)
+    monkeypatch.setattr(app_module, 'diagnose', diagnose)
+    payload = blind_payload()
+
+    with caplog.at_level(logging.WARNING):
+        response = client.post('/api/diagnose', json=payload)
+
+    assert response.status_code == 200
+    assert response.json() == result
+    diagnose.assert_called_once_with(54.0, payload['deltas'])
+    mysql_connect.assert_called_once_with(store._rds_config)
+    assert 'Redis GET failed: ConnectionError' in caplog.text
+    assert 'Redis SETEX failed: TimeoutError' in caplog.text
+    assert 'RDS INSERT failed: ConnectionError' in caplog.text
+    assert env['AGX_RDS_PASSWORD'] not in caplog.text
+    assert env['AGX_REDIS_PASSWORD'] not in caplog.text
+
+
+def test_diagnose_missing_cloud_drivers_preserve_response(monkeypatch, caplog):
+    app_module, client = blind_api_client()
+    env = rds_env()
+    env['AGX_REDIS_HOST'] = 'redis-placeholder'
+    store = Storage(environ=env)
+    result = blind_api_result()
+    diagnose = Mock(return_value=result)
+    load = Mock(side_effect=ImportError('driver details'))
+    monkeypatch.setattr(storage_module, 'model_version', lambda: '1')
+    monkeypatch.setattr(storage_module, 'storage', store)
+    monkeypatch.setattr(app_module, 'diagnose', diagnose)
+    monkeypatch.setattr(storage_module.importlib, 'import_module', load)
+    payload = blind_payload()
+
+    with caplog.at_level(logging.WARNING):
+        response = client.post('/api/diagnose', json=payload)
+
+    assert response.status_code == 200
+    assert response.json() == result
+    diagnose.assert_called_once_with(54.0, payload['deltas'])
+    assert [call.args[0] for call in load.call_args_list] == ['redis', 'redis', 'pymysql']
+    assert 'Redis GET failed: ImportError' in caplog.text
+    assert 'Redis SETEX failed: ImportError' in caplog.text
+    assert 'RDS INSERT failed: ImportError' in caplog.text
+
+
+def test_diagnose_value_error_remains_400_without_cache_write_or_record(monkeypatch):
+    app_module, client = blind_api_client()
+    store = MagicMock()
+    store.get_diagnosis.return_value = None
+    diagnose = Mock(side_effect=ValueError('未知监测节点或无效压差'))
+    monkeypatch.setattr(storage_module, 'storage', store)
+    monkeypatch.setattr(app_module, 'diagnose', diagnose)
+
+    response = client.post('/api/diagnose', json=blind_payload())
+
+    assert response.status_code == 400
+    assert response.json() == {'detail': '未知监测节点或无效压差'}
+    store.set_diagnosis.assert_not_called()
+    store.save_diagnosis.assert_not_called()

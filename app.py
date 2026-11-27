@@ -63,10 +63,20 @@ def sample(s: Scenario):
 
 @app.post('/api/diagnose')
 def blind_diagnosis(s: Readings):
-    try:
-        return diagnose(s.source_head, s.deltas)
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from e
+    from storage import storage
+
+    result = storage.get_diagnosis(s.source_head, s.deltas)
+    if result is None:
+        try:
+            result = diagnose(s.source_head, s.deltas)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        storage.set_diagnosis(s.source_head, s.deltas, result)
+    fusion = result.get('fusion') or {}
+    agreement = fusion.get('agreement') or {}
+    storage.save_diagnosis(s.source_head, s.deltas, (fusion.get('candidates') or [])[:3],
+                           agreement.get('level'))
+    return result
 
 
 @app.post('/api/dispatch')
