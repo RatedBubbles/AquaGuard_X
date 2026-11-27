@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "created": "2026-11-21T13:18:11+08:00",
+  "method": "logistic-regression",
+  "features": [
+    "phys_z",
+    "gnn_z",
+    "phys_rr",
+    "gnn_rr",
+    "phys_gap",
+    "gnn_gap",
+    "agree"
+  ],
+  "coef": {
+    "phys_z": 0.012,
+    "gnn_z": 0.657,
+    "phys_rr": 2.3051,
+    "gnn_rr": 0.613,
+    "phys_gap": 17.7244,
+    "gnn_gap": 0.3747,
+    "agree": -0.1309
+  },
+  "intercept": -0.112956,
+  "protocol": "开发集拟合（工况与噪声种子不重叠）→ 盲测集单次评估",
+  "trained_on": {
+    "sheets": 1728,
+    "heads": [
+      47,
+      57,
+      72,
+      88
+    ],
+    "leak_lps": [
+      3,
+      9,
+      18,
+      29
+    ],
+    "noise_seeds": [
+      901,
+      902,
+      903,
+      904
+    ],
+    "sensor_count": 8,
+    "layout": "optimized"
+  },
+  "blind": {
+    "n_sheets": 1296,
+    "fusion": {
+      "top1": 0.5394,
+      "top3": 0.7708,
+      "top5": 0.8449,
+      "top3_ci95": [
+        0.7485,
+        0.7932
+      ]
+    },
+    "physics": {
+      "top1": 0.5394,
+      "top3": 0.7724,
+      "top5": 0.8542
+    },
+    "graph": {
+      "top1": 0.5031,
+      "top3": 0.7492,
+      "top5": 0.8326
+    },
+    "graph_helps_physics_misses": 42,
+    "fusion_recovered": 26,
+    "mcnemar_vs_physics": {
+      "recovered": 26,
+      "lost": 28,
+      "p": 0.8919231511047494
+    },
+    "agreement": {
+      "top1_same": {
+        "n": 888,
+        "fusion_top3": 762,
+        "fusion_top3_rate": 0.8581
+      },
+      "top1_differs": {
+        "n": 408,
+        "fusion_top3": 237,
+        "fusion_top3_rate": 0.5809
+      }
+    },
+    "note": "盲测集只评一次；融合分是排序分，不是校准概率。"
+  }
+}

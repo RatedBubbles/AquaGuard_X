@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>盲诊实验台 · AquaGuard X</title><link rel="stylesheet" href="/static/blind.css"></head>
+<body><main class="blind-page"><a class="lab-link" href="/">← 回到管网推演</a>
+<header><div class="eyebrow">AQUAGUARD X / BLIND TEST</div><h1>只看水压，能找对漏点吗？</h1><p>主方案是学习式融合：AI 学会什么时候信物理指纹、什么时候信图网络。三种方法收到同一张测量单，它们知道水厂水头，但不知道哪条管段漏、漏了多少。试着在揭晓前选出你会先查的三条管段。</p></header>
+<section class="card"><div class="eyebrow">01 / 输入</div><h2>模拟测量单</h2><div class="lab-actions"><button id="newCase" class="ghost">换一组模拟读数</button><button id="missCase" class="ghost">重放一次误判</button></div><p id="head"></p><div id="readings" class="reading-grid"></div><div class="small-muted">ΔP = 本次压力 − 正常压力，单位：米；负数表示压力下降。</div><button id="diagnose" class="primary">用这张测量单盲诊</button></section>
+<section class="card" aria-live="polite"><div class="eyebrow">02 / 主方案</div><h2>混合智能：先查哪三条？</h2><p id="status">正在准备测量单…</p>
+<div class="fusion-box"><div class="fusion-main"><small>学习式融合 · 物理指纹 × 图神经网络</small><strong id="fused">—</strong><span id="fusionMethod" class="fusion-sub"></span></div><div class="agree-wrap"><span id="agreement" class="agree-badge">—</span><span id="agreementSub" class="agree-sub"></span></div></div>
+<p id="fusionHint" class="small-muted"></p>
+<div class="design-grid"><div><small>物理指纹 · 联合估计漏量</small><strong id="physics">—</strong></div><div><small>图神经网络 · 学习测点间的关系</small><strong id="graph">—</strong></div><div><small>LeakAgent-2 · 开源指纹检索基线</small><strong id="centroid">—</strong></div></div>
+<p id="benchNote" class="small-muted">离线盲测：加载中…</p>
+<button class="ghost" id="reveal" disabled>揭晓模拟答案</button><div id="truth"></div></section>
+<footer>同一张虚构管网、单点漏损；结果是排查候选，不是报警、关阀或现场调度指令。</footer></main><script src="/static/blind.js"></script></body></html>

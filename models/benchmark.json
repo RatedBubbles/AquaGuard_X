@@ -1,0 +1,405 @@
+{
+  "training": "EPANET 2.2 via WNTR; 5 heads × 27 pipes × 7 nominal leak intensities",
+  "test": "Online demo solver; known topology, unseen heads AND nominal intensities",
+  "test_heads": [
+    49,
+    61,
+    84
+  ],
+  "test_nominal_lps": [
+    2,
+    7,
+    14,
+    26
+  ],
+  "noise_seeds": [
+    801,
+    802,
+    803,
+    804
+  ],
+  "noise_sd_m": 0.22,
+  "independent_hydraulic_cases": 324,
+  "max_balance_error_lps": 0.00038,
+  "budgets": {
+    "4": {
+      "optimized": {
+        "physics": {
+          "top1": 36.34,
+          "top3": 63.35,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 34.57,
+          "top3": 62.11,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 16.9,
+          "top3": 37.27,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 20.52,
+          "top3": 38.5,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 20.22,
+          "top3": 36.34,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 13.12,
+          "top3": 29.32,
+          "n": 1296
+        }
+      }
+    },
+    "5": {
+      "optimized": {
+        "physics": {
+          "top1": 40.9,
+          "top3": 66.36,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 37.58,
+          "top3": 66.2,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 18.13,
+          "top3": 37.65,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 29.55,
+          "top3": 50.62,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 26.85,
+          "top3": 45.68,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 17.21,
+          "top3": 36.11,
+          "n": 1296
+        }
+      }
+    },
+    "6": {
+      "optimized": {
+        "physics": {
+          "top1": 46.45,
+          "top3": 71.53,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 43.52,
+          "top3": 70.6,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 21.06,
+          "top3": 45.37,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 35.42,
+          "top3": 56.87,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 31.56,
+          "top3": 54.17,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 19.21,
+          "top3": 37.5,
+          "n": 1296
+        }
+      }
+    },
+    "7": {
+      "optimized": {
+        "physics": {
+          "top1": 51.23,
+          "top3": 75.54,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 46.99,
+          "top3": 73.77,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 19.21,
+          "top3": 43.36,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 40.74,
+          "top3": 62.11,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 35.8,
+          "top3": 57.95,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 18.98,
+          "top3": 37.5,
+          "n": 1296
+        }
+      }
+    },
+    "8": {
+      "optimized": {
+        "physics": {
+          "top1": 53.94,
+          "top3": 77.24,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 50.31,
+          "top3": 74.92,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 22.76,
+          "top3": 47.76,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 45.6,
+          "top3": 66.28,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 41.82,
+          "top3": 65.2,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 18.13,
+          "top3": 38.12,
+          "n": 1296
+        }
+      }
+    },
+    "9": {
+      "optimized": {
+        "physics": {
+          "top1": 56.79,
+          "top3": 77.62,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 51.54,
+          "top3": 76.08,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 23.38,
+          "top3": 47.22,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 48.23,
+          "top3": 69.29,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 42.05,
+          "top3": 66.98,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 17.28,
+          "top3": 36.11,
+          "n": 1296
+        }
+      }
+    },
+    "10": {
+      "optimized": {
+        "physics": {
+          "top1": 58.18,
+          "top3": 79.09,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 52.55,
+          "top3": 77.24,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 24.15,
+          "top3": 49.46,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 52.85,
+          "top3": 75.15,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 45.52,
+          "top3": 71.6,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 17.75,
+          "top3": 37.42,
+          "n": 1296
+        }
+      }
+    },
+    "11": {
+      "optimized": {
+        "physics": {
+          "top1": 60.34,
+          "top3": 79.32,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 54.71,
+          "top3": 77.16,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 21.76,
+          "top3": 46.45,
+          "n": 1296
+        }
+      },
+      "baseline": {
+        "physics": {
+          "top1": 55.63,
+          "top3": 77.62,
+          "n": 1296
+        },
+        "graph": {
+          "top1": 47.92,
+          "top3": 73.46,
+          "n": 1296
+        },
+        "centroid": {
+          "top1": 17.21,
+          "top3": 36.96,
+          "n": 1296
+        }
+      }
+    }
+  },
+  "by_intensity_8_optimized": {
+    "2": {
+      "physics": {
+        "top1": 13.89,
+        "top3": 37.04,
+        "n": 324
+      },
+      "graph": {
+        "top1": 11.42,
+        "top3": 32.41,
+        "n": 324
+      },
+      "centroid": {
+        "top1": 6.17,
+        "top3": 18.83,
+        "n": 324
+      }
+    },
+    "7": {
+      "physics": {
+        "top1": 45.99,
+        "top3": 78.4,
+        "n": 324
+      },
+      "graph": {
+        "top1": 42.9,
+        "top3": 76.23,
+        "n": 324
+      },
+      "centroid": {
+        "top1": 15.43,
+        "top3": 39.51,
+        "n": 324
+      }
+    },
+    "14": {
+      "physics": {
+        "top1": 69.75,
+        "top3": 94.75,
+        "n": 324
+      },
+      "graph": {
+        "top1": 67.28,
+        "top3": 93.83,
+        "n": 324
+      },
+      "centroid": {
+        "top1": 50.93,
+        "top3": 82.1,
+        "n": 324
+      }
+    },
+    "26": {
+      "physics": {
+        "top1": 86.11,
+        "top3": 98.77,
+        "n": 324
+      },
+      "graph": {
+        "top1": 79.63,
+        "top3": 97.22,
+        "n": 324
+      },
+      "centroid": {
+        "top1": 18.52,
+        "top3": 50.62,
+        "n": 324
+      }
+    }
+  },
+  "first_all_outside_top3": {
+    "fault": "P03",
+    "source_head": 49,
+    "nominal_lps": 2,
+    "noise_stream_seed": 804,
+    "deltas": {
+      "N": -0.52,
+      "F": 0.53,
+      "D": -0.12,
+      "I": -0.32,
+      "G": 0.05,
+      "C": -0.05,
+      "M": 0.05,
+      "A": -0.1
+    },
+    "ranks": {
+      "physics": 9,
+      "graph": 6,
+      "centroid": 25
+    }
+  }
+}

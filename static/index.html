@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AquaGuard X · 城市供水应急推演</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307131F'/%3E%3Cpath d='M6 22 L16 10 L26 22' fill='none' stroke='%233FA9F5' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='10' r='3' fill='%23E4EEF6'/%3E%3C/svg%3E"/>
+<link rel="stylesheet" href="/static/style.css"/>
+<script type="importmap">{"imports":{"three":"/static/vendor/three.module.min.js","three/addons/":"/static/vendor/addons/"}}</script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23 L16 9 L27 23" /><path d="M10.5 16 H21.5" class="mark-x"/><circle cx="16" cy="9" r="3"/></svg>
+    <div class="brand-name">AquaGuard <b>X</b></div>
+    <div class="brand-divider" aria-hidden="true"></div>
+    <div class="brand-title">城市供水应急推演</div>
+  </div>
+  <div class="bar-right">
+    <a class="bar-link" href="/static/blind.html">盲诊实验台</a>
+    <span class="engine"><i class="live"></i>水力引擎在线</span>
+    <span class="engine" id="aiBar">AI：离线规则引擎</span>
+    <span class="run">推演 <b id="runid">#0001</b></span>
+    <span class="date" id="clock"></span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="controls" aria-label="推演参数">
+    <h2 class="section-title">设定故障场景</h2>
+    <p class="hint-text">调整参数，或直接在管网图上点选一条管段。</p>
+
+    <label class="field">
+      <span class="field-name">故障管段</span>
+      <select id="fault"></select>
+    </label>
+
+    <label class="field">
+      <span class="field-name">漏损强度<output id="leakLabel">11 L/s</output></span>
+      <input id="leak" type="range" min="1" max="30" step="1" value="11"/>
+      <span class="scale"><span>1</span><span>30 L/s</span></span>
+    </label>
+
+    <label class="field">
+      <span class="field-name">水厂出水总水头<output id="headLabel">54 m</output></span>
+      <input id="head" type="range" min="45" max="90" step="1" value="54"/>
+      <span class="scale"><span>45</span><span>90 m</span></span>
+    </label>
+
+    <label class="field">
+      <span class="field-name">压力监测点数量<output id="sensorsLabel">8 个</output></span>
+      <input id="sensors" type="range" min="4" max="11" step="1" value="8"/>
+      <span class="scale"><span>4</span><span>11 个</span></span>
+    </label>
+
+    <div class="actions">
+      <button class="btn-primary" id="run" type="button">开始推演</button>
+      <button class="btn-quiet" id="random" type="button">随机故障</button>
+    </div>
+
+    <div class="engine-note">
+      <p>求解方法：Hazen–Williams 稳态水头损失 + 节点质量守恒 + 压力相关用水。</p>
+      <p id="eqError">节点水量残差 —</p>
+    </div>
+  </aside>
+
+  <main class="stage" id="overview">
+    <div class="readout" aria-label="当前方案关键指标">
+      <div class="metric">
+        <span class="metric-name">供水满足率</span>
+        <span class="metric-value" id="kpiService">—</span>
+        <span class="metric-sub" id="kpiServiceSub">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-name">漏损流量</span>
+        <span class="metric-value" id="kpiLeak">—</span>
+        <span class="metric-sub" id="kpiLeakSub">压力相关漏损</span>
+      </div>
+      <div class="metric">
+        <span class="metric-name">医院、学校加权供水</span>
+        <span class="metric-value" id="kpiPriority">—</span>
+        <span class="metric-sub">医院权重 6，学校权重 4</span>
+      </div>
+      <div class="metric">
+        <span class="metric-name">真实故障的定位名次</span>
+        <span class="metric-value" id="kpiRank">—</span>
+        <span class="metric-sub">评测模式下显示</span>
+      </div>
+    </div>
+
+    <figure class="map">
+      <div class="viewport" id="viewport">
+        <div id="net3d" class="net3d" aria-label="三维管网：拖动旋转，滚轮缩放，点击管段设为故障位置"></div>
+        <svg id="network" viewBox="-20 30 1004 470" role="img" aria-label="可交互管网拓扑，点击管段可设为故障位置"></svg>
+        <div class="hud">
+          <div class="hud-title">
+            <h1 class="map-title">区域供水管网</h1>
+            <p class="map-mode">当前方案　<b id="modeFlag">故障发生后</b></p>
+          </div>
+          <div class="view-switch" role="tablist" aria-label="视图">
+            <button type="button" role="tab" id="view3d" aria-selected="true">三维</button>
+            <button type="button" role="tab" id="view2d" aria-selected="false">平面</button>
+          </div>
+          <div class="hud-actions">
+            <button type="button" class="hud-btn only3d" id="resetView">复位视角</button>
+            <button type="button" class="hud-btn" id="presentBtn" title="快捷键 F">全屏演示</button>
+          </div>
+          <div class="present-only p-stats" id="pStats"></div>
+          <div class="present-only p-plans" id="pPlans" role="group" aria-label="切换处置方案"></div>
+          <div class="hud-run" id="hudRun" aria-hidden="true">—</div>
+          <div class="pipe-card" id="pipeCard" hidden></div>
+          <ul class="legend" aria-label="图例">
+            <li><span class="lg-flow"></span>水流方向，越亮流量越大</li>
+            <li class="only3d"><span class="lg-stem"></span>竖线高度 = 节点压力</li>
+            <li class="only3d"><span class="lg-drop"></span>琥珀段 = 比正常时降低的压力</li>
+            <li class="only3d"><span class="lg-hgl"></span>水力坡度线</li>
+            <li class="only3d"><span class="lg-zone"></span>地面泛黄 = 压力不足区域</li>
+            <li class="only3d"><span class="lg-city"></span>线框建筑：点选管道时消融，管网抬升</li>
+            <li><span class="lg-fault"></span>故障管段</li>
+            <li><span class="lg-closed"></span>已关阀</li>
+            <li><span class="lg-sensor"></span>监测点</li>
+          </ul>
+          <div class="hud-view only3d" id="hudView" aria-hidden="true">方位 000°　俯角 00°</div>
+          <div class="hud-hint only3d" aria-hidden="true">拖动旋转　滚轮缩放　点击管道查看详情　Esc 返回</div>
+        </div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+    </figure>
+  </main>
+
+  <aside class="brief" aria-label="处置建议与故障定位">
+    <section class="decision" id="insight" aria-live="polite"></section>
+    <section class="assist" id="assist" aria-label="AI 调度助手">
+      <div class="assist-head">
+        <h2 class="section-title">AI 调度助手</h2>
+        <span class="engine-chip" id="aiEngine" title="">离线规则引擎</span>
+      </div>
+      <p class="hint-text">用一句话提问，助手会调用水力求解器推演后回答；回答里的数字都来自求解器。</p>
+      <div class="assist-quick" id="aiQuick"></div>
+      <form class="assist-form" id="aiForm" autocomplete="off">
+        <input id="aiInput" type="text" maxlength="200" placeholder="例如：关掉 P07，医院还能保供吗？" aria-label="向调度助手提问"/>
+        <button type="submit" id="aiSend">提问</button>
+      </form>
+      <button type="button" class="btn-apply" id="aiDispatch">生成抢修处置单</button>
+      <div class="assist-out" id="aiOut" hidden aria-live="polite"></div>
+    </section>
+
+    <section class="ranking-block" id="diagnosis">
+      <h2 class="section-title">混合智能定位</h2>
+      <p class="hint-text">物理指纹和图神经网络各自独立排序，再由学习式融合给出名次。只用测点压差，不知道真实漏点。悬停可在图上定位。</p>
+      <div class="agree"><span class="agree-badge" id="agreeBadge">两法一致性：—</span><span class="agree-hint" id="agreeHint"></span></div>
+      <ol class="ranking" id="ranking"></ol>
+      <p class="hint-text" id="rankTruth"></p>
+    </section>
+  </aside>
+</div>
+
+<section class="strip" aria-label="仪表">
+  <div class="module">
+    <div class="module-head"><h2>节点供水满足率</h2><span class="module-meta" id="gridMeta">—</span></div>
+    <div class="cells" id="nodeGrid"></div>
+    <p class="module-note">每格一个用水节点，底部细条是供水满足比例。</p>
+  </div>
+  <div class="module">
+    <div class="module-head"><h2>物理指纹误差谱</h2><span class="module-meta" id="specMeta">—</span></div>
+    <div class="spectrum" id="spectrum"></div>
+    <p class="module-note" id="specNote"></p>
+  </div>
+  <div class="module">
+    <div class="module-head"><h2>监测点压力变化</h2><span class="module-meta">单位 m</span></div>
+    <div id="sensorBars" class="delta-list"></div>
+  </div>
+  <div class="module">
+    <div class="module-head"><h2>监测点布设</h2><span class="module-meta" id="designMeta">—</span></div>
+    <div id="sensorDesign"></div>
+  </div>
+</section>
+
+<section class="band" id="strategies">
+  <div class="band-head">
+    <h2 class="section-title">四种处置方案对比</h2>
+    <p class="hint-text">每个方案都重新求解一遍管网。点选一行，管网图切换到该方案。</p>
+  </div>
+  <div class="table-wrap">
+    <table class="plan-table">
+      <thead>
+        <tr>
+          <th scope="col">方案</th>
+          <th scope="col">供水满足率</th>
+          <th scope="col">漏损流量</th>
+          <th scope="col">关闭管段</th>
+          <th scope="col">水厂增压</th>
+          <th scope="col">目标分值（越低越好）</th>
+        </tr>
+      </thead>
+      <tbody id="strategyRows"></tbody>
+    </table>
+  </div>
+  <p class="method">目标分值 = 加权缺水流量 + 2.2 × 漏损流量 + 4 × 关阀数量 + 0.7 × 增压米数。权重为演示用偏好，不代表真实经济损失。</p>
+</section>
+
+
+
+<footer class="foot">
+  本作品使用合成演示管网与简化稳态水力模型，未接入真实城市基础设施，不构成任何供水操作建议。AquaGuard X v0.9
+</footer>
+
+<script src="/static/app.js"></script>
+<script type="module" src="/static/net3d.js"></script>
+</body>
+</html>

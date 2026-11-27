@@ -1,0 +1,7 @@
+{
+  "provider": "华为云 ModelArts Studio（MaaS）",
+  "base_url": "https://api.modelarts-maas.com/openai/v1",
+  "model": "glm-5.2",
+  "api_key": "",
+  "timeout": 40
+}

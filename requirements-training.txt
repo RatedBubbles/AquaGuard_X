@@ -1,0 +1,5 @@
+# Optional, offline only. Tested on CPython 3.13, CPU.
+wntr==1.5.0
+six==1.17.0
+torch==2.15.0
+scikit-learn>=1.4,<2
