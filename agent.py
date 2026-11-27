@@ -222,7 +222,15 @@ def run_dispatch(sc: dict, client=None) -> dict:
         r = tool_simulate(sc, closed, 0)
         preview = {'closed': r['closed'], 'boost': 0, 'result': r['raw'], 'cost': r['summary']['目标分值']}
     maas = out.get('mode') == 'maas'
-    return {'engine': out.get('engine', ''), 'model': out['maas']['model'] if maas else None,
+    model = out['maas']['model'] if maas else None
+    from storage import storage
+    fusion = result.get('fusion') or {}
+    storage.save_disposal('agent_dispatch', sc['source_head'], deltas,
+                          (fusion.get('candidates') or [])[:3],
+                          (fusion.get('agreement') or {}).get('level'), DEFAULT_START,
+                          out.get('engine', ''), model, out.get('report', ''), trace,
+                          out.get('fallback_reason'))
+    return {'engine': out.get('engine', ''), 'model': model,
             'fallback_reason': out.get('fallback_reason'), 'answer': out.get('report', ''),
             'trace': trace, 'preview_raw': preview, 'source': 'disposal'}
 

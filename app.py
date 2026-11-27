@@ -82,6 +82,8 @@ def blind_diagnosis(s: Readings):
 @app.post('/api/dispatch')
 def disposal_plan(s: DispatchRequest):
     """One-click disposal sheet: fusion Top-3 → MaaS tools → offline fallback."""
+    from storage import storage
+
     if s.start not in {n['id'] for n in NODES}:
         raise HTTPException(400, '未知巡检出发点')
     try:
@@ -91,6 +93,14 @@ def disposal_plan(s: DispatchRequest):
     tools = DemoTools(source_head=s.source_head)
     payload = tool_payload(result, s.start)
     agent = dispatch(tools, payload, s.start)
+    fusion = result.get('fusion') or {}
+    agreement = fusion.get('agreement') or {}
+    maas = agent.get('mode') == 'maas'
+    model = (agent.get('maas') or {}).get('model') if maas else None
+    storage.save_disposal('api_dispatch', s.source_head, s.deltas,
+                          (fusion.get('candidates') or [])[:3], agreement.get('level'), s.start,
+                          agent.get('engine'), model, agent.get('report'),
+                          agent.get('tool_trace') or [], agent.get('fallback_reason'))
     return {'fusion': result.get('fusion'), 'physics_candidates': result['candidates'][:3],
             'agent': agent}
 
