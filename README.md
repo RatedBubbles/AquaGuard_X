@@ -92,6 +92,52 @@ python -m tools.leak_agent_wntr --inp examples/Net3.inp --candidates 123,125,129
 
 它用 WNTR 自动生成阀门层做关阀分段，Net3 上跑出的示例：候选 123 需关 5 个阀、停水段 4 个节点、84 个节点压力不足；这是参考路径，不是本演示管网的数据。
 
+## 可选云存储（RDS for MySQL / Redis）
+
+这一层是**可选的代码能力，默认关闭**：没有配置环境变量时完全跳过，不导入 `pymysql` / `redis`，本地演示的接口、返回结构和页面行为都不变。**当前没有开通任何真实 RDS / Redis 实例，也没有做真实云联调**；`tests/test_storage.py` 只用伪造连接覆盖逻辑，不能据此写成“RDS / Redis 已接入”或“已真实云验证”。
+
+- 只有 `/api/diagnose` 使用 Redis 缓存诊断结果；`/api/dispatch` 与 `/api/agent` 的 dispatch 只写 RDS 记录，不读写缓存，也不缓存大模型回答。
+- RDS 保存盲诊记录（`agx_diagnosis_records`）和处置记录（`agx_disposal_records`），只写 `source_head`、`deltas` 和计算结果，**不写 `fault` / `leak_lps` 真值**。
+- RDS / Redis 任一不可用、依赖未安装或连接失败时只记脱敏 warning，不阻断接口、不改变原返回。
+
+**可选依赖**（仅在启用云存储时安装，普通演示不需要）：
+
+```sh
+python -m pip install -r requirements-cloud.txt
+```
+
+**环境变量**（连接信息全部从环境变量读取，示例为占位符，不写真实密码）：
+
+| 环境变量 | 必填条件 | 默认值 | 用途 |
+|---|---|---|---|
+| `AGX_RDS_HOST` | 启用 RDS 时必填 | 空 | RDS 主机 |
+| `AGX_RDS_PORT` | 否 | `3306` | RDS 端口 |
+| `AGX_RDS_USER` | 启用 RDS 时必填 | 空 | 数据库用户 |
+| `AGX_RDS_PASSWORD` | 启用 RDS 时必填 | 空 | 数据库密码 |
+| `AGX_RDS_DATABASE` | 启用 RDS 时必填 | 空 | 数据库名 |
+| `AGX_RDS_CONNECT_TIMEOUT` | 否 | `3` | 连接超时秒数 |
+| `AGX_REDIS_HOST` | 启用 Redis 时必填 | 空 | Redis 主机 |
+| `AGX_REDIS_PORT` | 否 | `6379` | Redis 端口 |
+| `AGX_REDIS_DB` | 否 | `0` | Redis 逻辑库 |
+| `AGX_REDIS_PASSWORD` | 按实例认证要求 | 空 | Redis 密码 |
+| `AGX_REDIS_TIMEOUT` | 否 | `3` | 连接及操作超时秒数 |
+| `AGX_REDIS_TTL_SECONDS` | 否 | `3600` | 诊断缓存 TTL |
+
+**手工建表**：表结构在 `storage_schema.sql`，请求路径不会执行 DDL，需用有建表权限的账号执行一次：
+
+```sh
+mysql -h <rds-host> -P 3306 -u <db-user> -p <db-name> < storage_schema.sql
+```
+
+**配置与降级规则**：
+
+- RDS 主机、用户、密码、数据库任一缺失时，RDS 整体禁用；未设置 `AGX_REDIS_HOST` 时 Redis 完全跳过。
+- 缓存版本取 `models/fusion.json` 的 `version`；缓存结果版本不一致或 JSON 损坏时删除缓存并重新诊断。
+- 未配置、依赖缺失、连接/认证/超时失败、表不存在或 SQL 失败，都只记 warning，接口照常返回原结果。
+- 同步写入可能增加最多至超时时间的延迟，但不改变成功响应和状态码。
+
+**验证方式**：`python -m pytest -q` 会运行 `tests/test_storage.py`，用伪造连接覆盖未配置 no-op、缓存命中/失效、真值隔离和失败降级，**不依赖真实 RDS / Redis**。
+
 ## 复现融合与测试
 
 模型文件已随包提供，**普通运行和网页演示不需要 scikit-learn、PyTorch、WNTR 或云账号**。
