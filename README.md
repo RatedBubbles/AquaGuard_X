@@ -217,3 +217,9 @@ python -m tools.evaluate
 - 系统不是“有没有漏”的报警器；处置单是排查建议，不自动关阀。阀门为模拟布置，14 m 压力不足阈值和 20 m 服务压力是演示假设，真实工程必须换成阀门台账与服务压力标准。
 - 融合没有显著超过物理指纹；不要把它说成“更准”，只能说“提供一致性置信度，并让大模型把候选变成可执行处置单”。
 - MaaS 链路已用 deepseek-v4.1-flash-1017 完成真实联调（ask 调用 localize，dispatch 调用 7 次工具），无 Key 或调用失败时自动回退离线模板。已部署到华为云 ECS（cn-north-4），公网地址 http://120.46.177.229:8801/ ；RDS/Redis 实例未开通，这些云资源不能写进已完成的成果。
+
+## 开源协议
+
+本项目采用 **MIT License**，版权归 AquaGuard X Team 所有，完整文本见根目录 `LICENSE`。
+
+第三方组件仍遵循各自许可证：EPANET 2.2 / WNTR、LeakAgent-2、three.js 等，详见 `third_party/` 与 `static/vendor/` 下的许可文件。
