@@ -4,4 +4,7 @@ __pycache__/
 .env
 ai_config.json
 .auto-deploy/
+.arts/
+*.bak
+码道证据/
 *.tfstate*
