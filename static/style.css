@@ -449,3 +449,22 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;back
 .agree-badge[data-level=low]{color:var(--crit);border-color:var(--crit)}
 .agree-hint{font-size:12px;line-height:1.7;color:var(--dim)}
 .rank-sub{display:block;font:11px var(--mono);color:var(--dim);margin:2px 0 1px}
+
+/* ---------- v0.9.1：右栏不再撑高页面 ----------
+   桌面三栏时，行高由中间“指标 + 三维视口”决定；右栏 height:0 不参与行高，
+   再用 min-height:100% 填满该行，内容多了就在右栏内部滚动。
+   处置单本身也限高并内部滚动，保证提问框和“生成抢修处置单”始终可见。 */
+@media (min-width:1281px){
+  .layout{align-items:stretch}
+  .brief{height:0;min-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(207,232,247,.25) transparent}
+  .brief::-webkit-scrollbar{width:6px}
+  .brief::-webkit-scrollbar-thumb{background:rgba(207,232,247,.22);border-radius:3px}
+}
+.assist-out{max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:rgba(207,232,247,.25) transparent}
+.assist-out::-webkit-scrollbar{width:6px}
+.assist-out::-webkit-scrollbar-thumb{background:rgba(207,232,247,.22);border-radius:3px}
+.assist-out .ai-actions{position:sticky;bottom:0;background:var(--hull);padding-top:8px}
+
+/* v0.9.2：模型名较长时，标题不再被挤成竖排 */
+.assist-head .section-title{white-space:nowrap;flex-shrink:0}
+.assist-head .engine-chip{min-width:0;overflow:hidden;text-overflow:ellipsis}

@@ -375,7 +375,7 @@ async function askAgent(q, mode) {
     out.innerHTML = `
       ${mode === 'dispatch' ? '<p class="ai-q">抢修处置单</p>' : `<p class="ai-q">${esc(q)}</p>`}
       <div class="ai-a">${esc(d.answer)}</div>
-      <p class="ai-meta">${esc(d.engine)}${d.model ? ' · ' + esc(d.model) : ''}${d.fallback_reason ? '（大模型调用失败，已自动切换）' : ''}</p>
+      <p class="ai-meta">${esc(d.engine)}${d.model && !String(d.engine).includes(d.model) ? ' · ' + esc(d.model) : ''}${d.fallback_reason ? '（大模型调用失败，已自动切换）' : ''}</p>
       ${d.trace.length ? `<details class="ai-trace"><summary>调用了 ${d.trace.length} 次工具（水力求解器 / 融合诊断）</summary><ol>${trace}</ol></details>` : ''}
       <div class="ai-actions">
         ${d.preview ? '<button type="button" class="btn-apply" id="aiPreview">在管网图上查看这次推演</button>' : ''}
@@ -388,6 +388,13 @@ async function askAgent(q, mode) {
       el('viewport').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
     };
     el('aiCopy').onclick = () => navigator.clipboard?.writeText(d.answer).then(() => { el('aiCopy').textContent = '已复制'; });
+    // 右栏内部滚动时，把回答顶部滚进视野（保留上方的提问框）
+    out.scrollTop = 0;
+    const br = out.closest('.brief');
+    if (br && br.scrollHeight > br.clientHeight + 4) {
+      const top = br.scrollTop + out.getBoundingClientRect().top - br.getBoundingClientRect().top - 140;
+      br.scrollTo({ top: Math.max(0, top), behavior: RM ? 'auto' : 'smooth' });
+    }
   } catch (e) {
     out.innerHTML = `<p class="ai-err">${esc(e.message)}。请确认本地服务仍在运行后重试。</p>`;
   } finally {

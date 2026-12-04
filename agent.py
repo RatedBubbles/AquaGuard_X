@@ -51,6 +51,22 @@ def _brief(res: dict) -> dict:
     }
 
 
+def _public_summary(result: dict) -> dict:
+    """给大模型看的工具结果：去掉真实漏损/缺水量，避免泄露盲诊真值。"""
+    if not isinstance(result, dict):
+        return result
+    clean = dict(result)
+    clean.pop('漏损_Ls', None)
+    clean.pop('缺水量_Ls', None)
+    rows = clean.get('方案对比')
+    if isinstance(rows, list):
+        clean['方案对比'] = [
+            {k: v for k, v in row.items() if k not in ('漏损_Ls', '缺水量_Ls')}
+            for row in rows
+        ]
+    return clean
+
+
 def _cost(res: dict, closed: list, boost: float) -> float:
     """与 run_experiment 相同的公开评分函数。"""
     return round(res['weighted_unmet'] + 2.2 * res['leak_lps'] + 4.0 * len(closed) + 0.7 * boost, 2)
@@ -106,7 +122,7 @@ def tool_localize(sc: dict, exp: dict | None = None, k: int = 3) -> dict:
 
 
 TOOLS_SPEC = [
-    {'type': 'function', 'function': {'name': 'simulate', 'description': '在当前故障场景下，按指定的关阀管段和水厂增压做一次水力推演，返回供水满足率、漏损、重点设施（医院/学校）与压力不足节点',
+    {'type': 'function', 'function': {'name': 'simulate', 'description': '在当前故障场景下，按指定的关阀管段和水厂增压做一次水力推演，返回供水满足率、重点设施（医院/学校）与压力不足节点',
         'parameters': {'type': 'object', 'properties': {'closed': {'type': 'array', 'items': {'type': 'string'}, 'description': '要关闭的管段编号，如 ["P12","P07"]'},
                                                         'boost': {'type': 'number', 'description': '水厂额外增压米数，0~20'}}}}},
     {'type': 'function', 'function': {'name': 'node_status', 'description': '查询某个节点在指定处置下的压力、正常时压力与供水情况',
@@ -149,7 +165,8 @@ SYSTEM = """你是城市供水管网的应急调度助手，服务于 AquaGuard 
 1. 涉及压力、流量、供水率、漏损的任何数字，必须先调用工具获得，只能引用工具返回值，严禁估算或编造。
 2. 用户问“如果关掉某管段/增压多少”，调用 simulate；问某个小区/医院，调用 node_status；问怎么处置，先 compare_plans 再视需要 simulate；问漏点在哪，调用 localize。
 3. 回答用中文，先给结论，再列 2~4 条关键数字，最后一句提示风险或下一步。不超过 180 字。
-4. 本平台是教学级稳态模型的合成场景，不得表述为真实工程结论。"""
+4. 本平台是教学级稳态模型的合成场景，不得表述为真实工程结论。
+5. 当前是盲诊场景：你不知道真实故障管段和真实漏损量，不能假设或引用未提供的真值；需要定位时必须调用 localize。"""
 
 def _post(cfg: dict, body: dict) -> dict:
     req = urllib.request.Request(cfg['base_url'].rstrip('/') + '/chat/completions', data=json.dumps(body).encode('utf-8'),
@@ -159,7 +176,12 @@ def _post(cfg: dict, body: dict) -> dict:
 
 
 def run_llm(cfg: dict, ses: Session, prompt: str) -> str:
-    ctx = f"当前场景：故障管段 {ses.sc['fault']}（{NM[PM[ses.sc['fault']]['a']]['name']}—{NM[PM[ses.sc['fault']]['b']]['name']}），设定漏损 {ses.sc['leak_lps']} L/s，出厂水头 {ses.sc['source_head']} m。"
+    ctx = (
+        f"当前场景：合成管网，出厂水头 {ses.sc['source_head']} m，"
+        f"{ses.sc.get('sensor_count', 8)} 个压力测点。"
+        "真实漏点和漏损量未知；涉及定位时必须先调用 localize，"
+        "不得假设或引用未提供的真值。"
+    )
     msgs = [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': ctx + '\n' + prompt}]
     for _ in range(6):
         data = _post(cfg, {'model': cfg['model'], 'messages': msgs, 'tools': TOOLS_SPEC, 'temperature': 0.2})
@@ -174,7 +196,8 @@ def run_llm(cfg: dict, ses: Session, prompt: str) -> str:
             except json.JSONDecodeError:
                 args = {}
             result = ses.call(c['function']['name'], args)
-            msgs.append({'role': 'tool', 'tool_call_id': c['id'], 'content': json.dumps(result, ensure_ascii=False)})
+            msgs.append({'role': 'tool', 'tool_call_id': c['id'],
+                         'content': json.dumps(_public_summary(result), ensure_ascii=False)})
     raise RuntimeError('大模型超过最大工具调用轮数')
 
 # ------------------------------------------------------------------ 离线规则引擎
